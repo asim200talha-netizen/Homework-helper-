@@ -1,0 +1,73 @@
+DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ہوم ورک ہیلپر</title>
+<style>
+  body { font-family: sans-serif; margin: 0; background: #f2f5f9; }
+  header { background: #2f6fed; color: #fff; padding: 14px; text-align: center; font-size: 20px; }
+  main { max-width: 600px; margin: auto; padding: 12px; }
+  select, textarea, button, input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #ccc; }
+  button { background: #2f6fed; color: #fff; border: none; }
+  #answer { background: #fff; margin-top: 12px; padding: 12px; border-radius: 8px; white-space: pre-wrap; line-height: 1.7; min-height: 60px; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+<header>ہوم ورک ہیلپر</header>
+<main>
+  <input id="key" type="password" placeholder="اپنی Gemini چابی یہاں ڈالیں">
+  <small>چابی صرف آپ کے فون میں محفوظ ہوتی ہے۔</small>
+  <select id="subject">
+    <option>ریاضی</option>
+    <option>طبیعیات</option>
+    <option>کیمیا</option>
+    <option>حیاتیات</option>
+  </select>
+  <select id="level">
+    <option>نویں</option>
+    <option>دسویں</option>
+    <option>گیارہویں</option>
+    <option>بارہویں</option>
+  </select>
+  <textarea id="question" rows="5" placeholder="اپنا سوال لکھیں"></textarea>
+  <button id="ask">سمجھائیں</button>
+  <div id="answer"></div>
+</main>
+<script>
+  const MODEL = "gemini-flash-latest";
+  const keyBox = document.getElementById("key");
+  keyBox.value = localStorage.getItem("geminiKey") || "";
+
+  document.getElementById("ask").onclick = async () => {
+    const key = keyBox.value.trim();
+    const q = document.getElementById("question").value.trim();
+    const out = document.getElementById("answer");
+    if (!key || !q) { out.textContent = "چابی اور سوال دونوں لکھیں۔"; return; }
+    localStorage.setItem("geminiKey", key);
+    out.textContent = "سوچ رہا ہوں...";
+    const subject = document.getElementById("subject").value;
+    const level = document.getElementById("level").value;
+    const system = "تم " + level + " جماعت کے طالب علم کے " + subject + " کے استاد ہو۔ آسان اردو میں قدم بہ قدم سمجھاؤ۔ پہلے اشارہ دو، پھر حل کا طریقہ بتاؤ، اور آخر میں طالب علم سے خود آخری قدم کرنے کو کہو۔";
+    try {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: q }] }]
+        })
+      });
+      const data = await r.json();
+      out.textContent = data.candidates
+        ? data.candidates[0].content.parts[0].text
+        : "خرابی: " + JSON.stringify(data);
+    } catch (e) {
+      out.textContent = "رابطہ نہیں ہو سکا: " + e.message;
+    }
+  };
+</script>
+</body>
+</html
